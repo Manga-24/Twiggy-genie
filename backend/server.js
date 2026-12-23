@@ -7,6 +7,7 @@ const authenticate = require('./authenticate');
 const { findDishes } = require('./searchService');
 
 
+
 const app = express();
 app.use(cors({
     origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173'
@@ -19,6 +20,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/eval', require('./evalRoute'));
 app.use('/api/cart', require('./cartRoutes'));
 app.use('/api/orders', require('./orderRoutes'));
+app.use('/api/genie', require('./genieRoutes'));
 
 app.get('/', (req, res) => {
     res.send('Twiggy Genie Backend is running');
@@ -78,6 +80,8 @@ app.post('/api/search', authenticate, async (req, res) => {
         res.status(400).json({ message: 'Search failed' });
     }
 });
+const { mountMcp } = require('./mcpServer');
+mountMcp(app);
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     startSimulator();
