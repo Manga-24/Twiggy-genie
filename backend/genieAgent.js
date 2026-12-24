@@ -37,6 +37,23 @@ function compactResult(name, result) {
     return result;
 }
 
+// Extract money amounts without treating delivery time or distance as money.
+function extractBudget(message) {
+    const pattern = /(?:\b(?:under|below|within|budget(?:\s+of)?|up to|less than|at most)\s*[:₹]?\s*(?:rs\.?\s*|inr\s*)?|₹\s*|\b(?:rs\.?|inr)\s*)(\d[\d,]*)|(\d[\d,]*)\s*(?:rupees?|rs\.?|inr)\b/gi;
+
+    for (const match of message.matchAll(pattern)) {
+        const suffix = message.slice(match.index + match[0].length);
+        if (/^\s*(?:minutes?|mins?|hours?|hrs?|km|kilometers?)\b/i.test(suffix)) continue;
+        const amount = Number((match[1] || match[2]).replace(/,/g, ''));
+        if (Number.isSafeInteger(amount) && amount > 0) return amount;
+    }
+    return null;
+}
+
+function hasPriceCue(message) {
+    return /₹|\b(?:rupees?|rs|inr|budget|price|cost|cheaper|affordable)\b|\b(?:under|below|up to|less than|at most)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand)\b/i.test(message);
+}
+
 async function runGenie(token, userMessage, userId) {
     const startedAt = Date.now();
     const usage = {
@@ -54,9 +71,9 @@ async function runGenie(token, userMessage, userId) {
     try {
         const state = getConversation(userId);
         state.updatedAt = Date.now();
-        const budgetMatch = userMessage.match(/(?:under|below|within|budget(?:\s+of)?|up to)\s*[:₹]?\s*(?:rs\.?\s*)?(\d+)/i);
-        if (budgetMatch && Number(budgetMatch[1]) > 0) {
-            state.budget = Number(budgetMatch[1]);
+        const requestedBudget = extractBudget(userMessage);
+        if (requestedBudget !== null) {
+            state.budget = requestedBudget;
         }
 
         const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -114,7 +131,16 @@ For requests containing multiple food types, handle each separately.Saved diet i
 Nonveg users can eat veg, egg and nonveg dishes.
 Eggetarian users can eat veg and egg dishes.
 Never set vegType solely from saved diet. Only set it when the current user request explicitly specifies a dish type.
-For generic food requests like rice or snacks, do not assume nonveg.`
+For generic food requests like rice or snacks, do not assume nonveg.
+For general lunch or dinner requests, use query: meal.
+For a light meal, use query: lightmeal. Do not claim exact calories.
+For Jain food without a specific dish, use jainFriendly: true and omit query.
+Do not use the literal words lunch, dinner, or Jain food as dish names.
+Do not invent price, rating, spice or ETA limits unless the user requests them.
+Prices and budgets are in rupees, not hundreds of rupees.
+For multiple portions, consider the total cost, not just unit price.
+If a restaurant or dish has no eligible matches, report that honestly.
+Never describe a dish as guaranteed free of allergens beyond the catalog information.`
         };
 
         const turn = [{ role: 'user', content: userMessage }];
@@ -166,7 +192,7 @@ For generic food requests like rice or snacks, do not assume nonveg.`
             }
             const message = response.choices[0].message;
             if (!message.tool_calls?.length) {
-                return finish(message.content || 'How can I help?');
+                return finish(message.content || 'I could not complete the request. Please try again.');
             }
 
             append({ role: 'assistant', content: message.content || '', tool_calls: message.tool_calls });
@@ -180,14 +206,29 @@ For generic food requests like rice or snacks, do not assume nonveg.`
                     (name === 'cancel_order' && !/\bcancel\b/i.test(userMessage))) {
                     result = { error: 'Tool not allowed' };
                 } else {
-                    if (state.budget !== null) {
-                        if (['search_restaurants', 'get_menu'].includes(name)) {
-                            args.maxPrice = Math.min(args.maxPrice ?? Infinity, state.budget);
-                        }
-                        if (name === 'add_to_cart') {
-                            args.maxTotal = Math.min(args.maxTotal ?? Infinity, state.budget);
+                    // The database profile is the hard upper budget limit.
+                    if (['search_restaurants', 'get_menu'].includes(name)) {
+                        const cap = Math.min(
+                            Number(profile.default_budget),
+                            state.budget ?? Infinity
+                        );
+                        if (requestedBudget !== null || !hasPriceCue(userMessage)) {
+                            // Replace invented prices (such as 5 instead of 500).
+                            args.maxPrice = cap;
+                        } else {
+                            const suggestedPrice = Number(args.maxPrice);
+                            args.maxPrice = Number.isFinite(suggestedPrice) && suggestedPrice > 0
+                                ? Math.min(suggestedPrice, cap)
+                                : cap;
                         }
                     }
+                    if (name === 'add_to_cart' && state.budget !== null) {
+                        args.maxTotal = requestedBudget !== null
+                            ? state.budget
+                            : Math.min(args.maxTotal ?? state.budget, state.budget);
+                    }
+                    // Keep the message history consistent with the actual MCP call.
+                    call.function.arguments = JSON.stringify(args);
 
                     const data = await client.callTool({ name, arguments: args });
                     result = data.isError

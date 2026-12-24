@@ -1,0 +1,111 @@
+{
+  "summary": {
+    "executedAt": "2026-12-24T08:07:42.328Z",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "note": "REST/MCP integration tests only; not LLM intent evaluations."
+  },
+  "results": [
+    {
+      "name": "Unauthenticated cart is rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Fresh evaluation profiles are isolated",
+      "status": "PASS"
+    },
+    {
+      "name": "Search returns eligible city, diet, allergen, price and ETA data",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Wrong-city dish rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Peanut allergen dish rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Vegetarian profile rejects meat",
+      "status": "PASS"
+    },
+    {
+      "name": "Closed restaurant rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Budget overrun rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Cart add and user isolation",
+      "status": "PASS"
+    },
+    {
+      "name": "Profile cannot change with non-empty cart",
+      "status": "PASS"
+    },
+    {
+      "name": "Order requires valid preview confirmation",
+      "status": "PASS"
+    },
+    {
+      "name": "Cart changes invalidate existing preview",
+      "status": "PASS"
+    },
+    {
+      "name": "Valid preview places simulated order and clears cart",
+      "status": "PASS"
+    },
+    {
+      "name": "Other user cannot access order",
+      "status": "PASS"
+    },
+    {
+      "name": "Owner can track and cancel a newly placed order",
+      "status": "PASS"
+    },
+    {
+      "name": "Empty-cart profile update changes search city",
+      "status": "PASS"
+    },
+    {
+      "name": "High-value order requires two confirmations",
+      "status": "PASS",
+      "detail": "Simulated total INR 2176"
+    },
+    {
+      "name": "Direct search Case 2: Jain light lunch",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Direct search Case 7: Bengaluru dairy-free dinner",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Direct search Case 9: Delhi Jain gluten-free",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Direct search Case 14: Mumbai dairy-free dinner",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Direct search Case 16: Hyderabad Jain gluten-free",
+      "status": "PASS",
+      "detail": "20 valid results"
+    },
+    {
+      "name": "Authenticated MCP discovers all eight tools and searches",
+      "status": "PASS",
+      "detail": "8 tools; 47 eligible results"
+    }
+  ]
+}

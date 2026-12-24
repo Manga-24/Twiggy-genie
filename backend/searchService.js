@@ -55,6 +55,8 @@ async function findDishes(userId, filters = {}) {
                 dessert: /gulab jamun|rasmalai|custard|brownie|chikki|ice cream|halwa|kheer/,
                 snack: /samosa|pakora|chaat|puri|bhel|momo|spring roll|sandwich|vada|cutlet|fries/,
                 rice: /rice|biryani|pulao|khichdi/,
+                meal: /biryani|pulao|rice|dal|roti|chapati|paratha|thali|dosa|idli|khichdi|curry|noodles|paneer/,
+    lightmeal: /idli|dosa|poha|upma|khichdi|salad|dal|roti|dhokla/,
                 drink: /juice|lassi|chai|coffee|tea|soda|shake|buttermilk/
             };
 
@@ -62,7 +64,11 @@ async function findDishes(userId, filters = {}) {
                 desserts: 'dessert', sweets: 'dessert', sweet: 'dessert',
                 snacks: 'snack', 'rice dish': 'rice', 'rice dishes': 'rice',
                 drinks: 'drink', beverages: 'drink', beverage: 'drink',
-                'freid rice': 'fried rice'
+                'freid rice': 'fried rice',lunch: 'meal', dinner: 'meal',
+                'main course': 'meal',
+                'light lunch': 'lightmeal',
+                'light dinner': 'lightmeal',
+                'light meal': 'lightmeal'
                 };
                 const term = aliases[query] || query;
                 const matches = categories[term]
@@ -78,7 +84,7 @@ async function findDishes(userId, filters = {}) {
         etaEstimatedFromCity: estimated
     })).filter(dish =>
         filters.maxEta == null || dish.etaMinutes <= filters.maxEta
-    ).sort((a, b) => Number(b.rating) - Number(a.rating));
+    ).sort((a, b) => Number(b.restaurant_rating) - Number(a.restaurant_rating));
 }
 
 module.exports = { findDishes };
