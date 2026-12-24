@@ -46,7 +46,31 @@ async function findDishes(userId, filters = {}) {
         if (filters.minRating && dish.restaurant_rating < filters.minRating) return false;
         if (filters.minSpice != null && dish.spice_level < filters.minSpice) return false;
         if (filters.maxSpice != null && dish.spice_level > filters.maxSpice) return false;
-        if (filters.query && !dish.name.toLowerCase().includes(filters.query.toLowerCase())) return false;
+        if (filters.query) {
+            const query = filters.query.toLowerCase().trim();
+            const name = dish.name.toLowerCase();
+            const restaurant = dish.restaurant_name.toLowerCase();
+
+            const categories = {
+                dessert: /gulab jamun|rasmalai|custard|brownie|chikki|ice cream|halwa|kheer/,
+                snack: /samosa|pakora|chaat|puri|bhel|momo|spring roll|sandwich|vada|cutlet|fries/,
+                rice: /rice|biryani|pulao|khichdi/,
+                drink: /juice|lassi|chai|coffee|tea|soda|shake|buttermilk/
+            };
+
+            const aliases = {
+                desserts: 'dessert', sweets: 'dessert', sweet: 'dessert',
+                snacks: 'snack', 'rice dish': 'rice', 'rice dishes': 'rice',
+                drinks: 'drink', beverages: 'drink', beverage: 'drink',
+                'freid rice': 'fried rice'
+                };
+                const term = aliases[query] || query;
+                const matches = categories[term]
+                    ? categories[term].test(name)
+                    : name.includes(term) || restaurant.includes(term);
+
+                if (!matches) return false;
+            }
         return true;
     }).map(dish => ({
         ...dish,

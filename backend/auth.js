@@ -96,5 +96,50 @@ router.get('/profile', authenticate, async (req, res) => {
         res.status(500).json({ message: 'Profile failed' });
     }
 });
+router.put('/profile', authenticate, async (req, res) => {
+    const { city, address, diet, allergens, budget } = req.body || {};
+    const cities = ['Hyderabad', 'Bengaluru', 'Mumbai', 'Delhi', 'Pune', 'Chennai'];
+    const allowedAllergens = ['peanut', 'shellfish', 'egg', 'dairy', 'gluten', 'soy', 'tree_nut'];
 
+    if (!cities.includes(city) ||
+        typeof address !== 'string' || !address.trim() ||
+        !diets.includes(diet) || !Array.isArray(allergens) ||
+        !allergens.every(a => allowedAllergens.includes(a)) ||
+        !Number.isInteger(budget) || budget <= 0) {
+        return res.status(400).json({ message: 'Invalid profile details' });
+    }
+
+    const client = await db.connect();
+    try {
+        await client.query('BEGIN');
+        await client.query(`INSERT INTO carts (user_id)
+            VALUES ($1) ON CONFLICT DO NOTHING`, [req.userId]);
+        await client.query('SELECT version FROM carts WHERE user_id = $1 FOR UPDATE', [req.userId]);
+        const cart = await client.query('SELECT 1 FROM cart_items WHERE user_id = $1 LIMIT 1', [req.userId]);
+
+        if (cart.rowCount) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ message: 'Please empty your cart before changing profile settings.' });
+        }
+
+        const result = await client.query(`
+            UPDATE users SET city = $1, address = $2,
+                diet = $3, allergens = $4, default_budget = $5,
+                lat = NULL, lng = NULL
+            WHERE id = $6
+            RETURNING id, email, address, city, diet, allergens, default_budget
+        `, [city, address.trim(), diet, allergens, budget, req.userId]);
+
+        await client.query('UPDATE carts SET version = version + 1 WHERE user_id = $1', [req.userId]);
+        await client.query('COMMIT');
+        require('./genieAgent').resetConversation(req.userId);
+        res.json(result.rows[0]);
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error(error.message);
+        res.status(500).json({ message: 'Profile update failed' });
+    } finally {
+        client.release();
+    }
+});
 module.exports = router;

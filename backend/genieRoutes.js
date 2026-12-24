@@ -18,7 +18,7 @@ router.post('/chat', authenticate, async (req, res) => {
         const result = await runGenie(token, message.trim(), req.userId);
         res.json(result);
     } catch (error) {
-        console.error('Genie error:', error.status || error.name);
+        console.error('Genie error:', error.status, error.code, error.message);
         res.status(error.status === 429 ? 429 : 500).json({
             message: 'Genie is temporarily unavailable. Please try again.'
         });
