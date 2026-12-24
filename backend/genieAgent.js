@@ -72,6 +72,10 @@ async function runGenie(token, userMessage, userId) {
         const state = getConversation(userId);
         state.updatedAt = Date.now();
         const requestedBudget = extractBudget(userMessage);
+        const portionMatch = userMessage.match(/\bfor\s+(two|three|four|[234])\b(?!\s+(?:minutes?|mins?|hours?|hrs?|days?|km)\b)/i);
+        const portionCount = portionMatch
+            ? ({ two: 2, three: 3, four: 4 }[portionMatch[1].toLowerCase()] || Number(portionMatch[1]))
+            : 1;
         if (requestedBudget !== null) {
             state.budget = requestedBudget;
         }
@@ -139,6 +143,9 @@ Do not use the literal words lunch, dinner, or Jain food as dish names.
 Do not invent price, rating, spice or ETA limits unless the user requests them.
 Prices and budgets are in rupees, not hundreds of rupees.
 For multiple portions, consider the total cost, not just unit price.
+When a request specifies multiple servings, only recommend options whose total across those servings fits the budget; state the total.
+When a search finds no eligible match, clearly say you cannot recommend a matching dish and offer to search for a different option while preserving every saved allergy, diet, city and budget restriction.
+Do not suggest bypassing allergy filters or manually filtering unsafe dishes.
 If a restaurant or dish has no eligible matches, report that honestly.
 Never describe a dish as guaranteed free of allergens beyond the catalog information.`
         };
@@ -167,6 +174,16 @@ Never describe a dish as guaranteed free of allergens beyond the catalog informa
             };
         }
 
+        // A quantity-only message cannot identify a dish in a new conversation.
+        if (state.turns.length === 0 &&
+            /^(?:please\s+)?(?:make it|make that|change it to|set it to)\s+(?:\d+|one|two|three|four|five)(?:\s+please)?[.!?]*$/i.test(userMessage.trim())) {
+            return finish('Which dish would you like to change the quantity of? Tell me its name or choose a dish first.');
+        }
+
+        if (portionCount > 1 && Math.floor(Math.min(Number(profile.default_budget), state.budget ?? Infinity) / portionCount) <= 0) {
+            return finish('Your requested quantities exceed the available budget. Would you like to change the quantity or budget?');
+        }
+
         for (let i = 0; i < 5; i++) {
             const checkoutReply = await checkoutFlow(
                     client, state, userMessage, toolCalls
@@ -192,6 +209,15 @@ Never describe a dish as guaranteed free of allergens beyond the catalog informa
             }
             const message = response.choices[0].message;
             if (!message.tool_calls?.length) {
+                // A verified empty search is not permission to invent or broaden results.
+                const searches = toolCalls.filter(t => ['search_restaurants', 'get_menu'].includes(t.name));
+                const allEmpty = searches.length > 0 && searches.length === toolCalls.length &&
+                    searches.every(t => t.name === 'search_restaurants'
+                        ? Array.isArray(t.result?.restaurants) && !t.result.restaurants.some(r => r.dishes?.length)
+                        : Array.isArray(t.result?.dishes) && t.result.dishes.length === 0);
+                if (allEmpty) {
+                    return finish(`I couldn't find a matching dish in ${profile.city} within your requested preferences, saved dietary restrictions, recorded allergies and budget. Would you like me to search for a different dish or cuisine while keeping those restrictions?`);
+                }
                 return finish(message.content || 'I could not complete the request. Please try again.');
             }
 
@@ -208,10 +234,12 @@ Never describe a dish as guaranteed free of allergens beyond the catalog informa
                 } else {
                     // The database profile is the hard upper budget limit.
                     if (['search_restaurants', 'get_menu'].includes(name)) {
-                        const cap = Math.min(
+                        const totalCap = Math.min(
                             Number(profile.default_budget),
                             state.budget ?? Infinity
                         );
+                        // For a request for multiple servings of a dish, consider unit price.
+                        const cap = Math.floor(totalCap / portionCount);
                         if (requestedBudget !== null || !hasPriceCue(userMessage)) {
                             // Replace invented prices (such as 5 instead of 500).
                             args.maxPrice = cap;
