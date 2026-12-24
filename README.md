@@ -184,3 +184,8 @@ npm run build
 ## AI-assisted development
 
 ChatGPT was used to plan implementation steps, explain MCP and guardrails, draft and refine code, troubleshoot integration errors, and prepare evaluation scripts. The developer assembled and ran the project, configured PostgreSQL and hosting, tested APIs via Postman and MCP Inspector, checked SQL data, iterated on the React UI, reviewed the results and committed milestones to GitHub. The recorded tests and evaluation outputs are actual observed runs, not generated scores.
+
+### Demo login
+- Email: twiggy-judge-demo@example.invalid
+- Password: TwiggyDemo!2026
+- Profile: Bengaluru, vegetarian, peanut allergy, ₹500 budget
