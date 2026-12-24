@@ -1,0 +1,11 @@
+{
+  "evaluated": 27,
+  "passed": 17,
+  "failed": 10,
+  "errors": 3,
+  "successRate": "62.96%",
+  "constraintViolationCases": 0,
+  "avgToolCalls": "1.07",
+  "avgLatencyMs": 3267,
+  "estimatedTotalCostUsd": "0.027641"
+}
