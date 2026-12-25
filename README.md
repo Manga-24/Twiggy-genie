@@ -153,7 +153,7 @@ node evals/runEvals.js 20 30
 
 The runner saves each case, skips already completed cases by default, and pauses on HTTP 429. Use `--force` to rerun a selected case, e.g. `node evals/runEvals.js 2 2 --force`.
 
-Initial baseline (before the search corrections): 11/19 passed, 8 failed, 0 detected constraint violations; case 20 was interrupted by a provider rate limit. Category handling and the model's incorrect ₹5 price filter were corrected; the subsequent direct integration tests passed. **The final supplied-intent evaluation report is still pending.** Replace this paragraph with the actual final metrics before submission. Integration results and LLM intent results are separate.
+Across 30 attempted supplied intents, 27 completed: **17 passed (62.96%), 10 failed, and 3 provider errors**. No constraint violations were detected in the completed cases. Average tool calls: 1.07; average latency: 3.27 seconds; estimated model cost: $0.027641. Results were carried forward across runs, including the successful retest of case 25. Separately, all 23 backend integration tests passed.
 
 Known evaluation limitations must be reported honestly: the supplied high-value request has a ₹400 saved budget, conflicting with an order exceeding ₹2,000; the separate ₹2,176 integration test verified double confirmation. Delhi has no open chicken-biryani item priced at ₹250 or below in the seeded catalog, so two portions cannot fit the ₹500 budget. The injection intent names Spice House 7 while the seeded R007 is Dosa Junction 7; retained IDs allow an additional test of the actual restaurant.
 
